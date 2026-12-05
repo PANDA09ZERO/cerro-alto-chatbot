@@ -5,6 +5,17 @@ const html = fs.readFileSync(__dirname + "/index.html", "utf8");
 const [responder, BANCO] = new Function(html.match(/<script id="logica">([\s\S]*?)<\/script>/)[1] + "return [responder, BANCO];")();
 const casos = {
   "hola": /^Hola/,
+  "quiero alitas acevichadas": /^Acevichadas.*S\/ 20.*S\/ 38/,
+  "que lleva la panceta": /chaufa, tostones/,
+  "alitas bbq con piña": /^BBQ con piña(?!.*clásica)/,
+  "maracuya picante": /^Maracuyá picante/,
+  "que trae el combo criollo": /S\/ 55/,
+  "chicharron": /^Chicharrón de pollo(?!.*morada)/,
+  "cuanto cuesta la pizza y la hamburguesa": /S\/ 18.*S\/ 30/,
+  "los delivery tienen precio extra?": /S\/ 5 /,
+  "cuanto cuesta el delivery": /S\/ 5 /,
+  "precio de las alitas": /12 por/,
+  "precio del queso extra": /queso extra S/,
   "cuanto demora en llegar": /30 y 50/,
   "tienen wifi?": /clave/,
   "puedo llevar a mi perro": /correa/,
