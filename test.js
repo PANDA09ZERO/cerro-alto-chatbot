@@ -37,6 +37,15 @@ const casos = {
   "": /^Solo puedo/,
 };
 for (const [q, r] of Object.entries(casos)) assert.match(responder(q), r, q);
+// conversación: el total usa el último plato mencionado
+responder("a ver el chicharron");
+assert.match(responder("cuanto me saldría con delivery?"), /Chicharrón de pollo: S\/ 25 \+ S\/ 5 de delivery = S\/ 30\./);
+responder("alitas acevichadas");
+assert.match(responder("y con delivery?"), /= S\/ 25\..*= S\/ 43\./);
+responder("una torta");
+assert.match(responder("cuanto sale con delivery"), /= S\/ 14\..*mínimo/);
+responder("pizza y hamburguesa");
+assert.match(responder("total con delivery"), /S\/ 48 \+ S\/ 5 de delivery = S\/ 53/);
 for (const [, pregunta, , respuesta] of BANCO) assert.strictEqual(responder(pregunta), respuesta, pregunta);
 assert.doesNotMatch(html, /\p{Extended_Pictographic}/u);
 for (const [, f] of html.matchAll(/src="(img\/[^"]+)"/g)) assert.ok(fs.existsSync(__dirname + "/" + f), f);

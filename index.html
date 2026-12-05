@@ -295,6 +295,24 @@ const SALSAS = [
 const ALITAS = "Alitas: 5 unidades por S/ 20 (con papas, chaufa y ensalada) o 12 por S/ 38 (2 sabores, con papas y ensalada).";
 // si preguntan por otro tema (promo, delivery, alergia…), no responder con la ficha
 const OTRO_TEMA = /\b(promo\w*|oferta|3x2|4x3|delivery|envio|reserv\w*|pican?|sabores|salsas|adicional\w*|alerg\w*|dos|elegir|vegetarian\w*|nino\w*|demora|combos)\b/;
+// recuerda lo último que preguntó el cliente para poder decirle cuánto sale con delivery
+let ultimo = { fichas: [], alitas: false };
+function recordar(frase) {
+  const fichas = PLATOS.filter(([r]) => r.test(frase)).map(x => x[1]);
+  const alitas = /\balitas?\b/.test(frase) || SALSAS.some(([r]) => r.test(frase));
+  if (fichas.length || alitas) ultimo = { fichas, alitas };
+}
+function conDelivery() {
+  const { fichas, alitas } = ultimo;
+  if (!fichas.length && !alitas) return "El delivery cuesta S/ 5. Dime qué plato quieres y te digo el total.";
+  const platos = fichas.reduce((suma, f) => suma + Number(f.match(/S\/ (\d+)/)[1]), 0);
+  const nombres = fichas.map(f => f.split(/ \(|,|:/)[0]);
+  const total = (extra, nombre) => {
+    const sub = platos + extra, lista = [...nombres, ...(nombre ? [nombre] : [])].join(" + ");
+    return `${lista}: S/ ${sub} + S/ 5 de delivery = S/ ${sub + 5}.` + (sub < 20 ? " El pedido mínimo para delivery es de S/ 20." : "");
+  };
+  return alitas ? `${total(20, "5 alitas")} ${total(38, "12 alitas")}` : total(0);
+}
 function detalle(frase) {
   if (OTRO_TEMA.test(frase)) return "";
   const salsas = SALSAS.filter(([r]) => r.test(frase)).map(x => x[1]);
@@ -308,9 +326,13 @@ const FUERA = "Solo puedo responder sobre La Brasa Amazónica: carta, precios, s
 const separar = t => t.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").match(/[a-z0-9]+/g) || [];
 function responder(texto) {
   const palabras = separar(texto);
+  const frase = palabras.join(" ");
+  recordar(frase);
+  if (/\b(saldria|saldra|sale|total|con (el )?delivery)\b/.test(frase) && /\b(delivery|envio|domicilio)\b/.test(frase))
+    return conDelivery();
   const exacta = BANCO.find(([, pregunta]) => separar(pregunta).join() === palabras.join());
   if (exacta) return exacta[3];
-  const ficha = detalle(palabras.join(" "));
+  const ficha = detalle(frase);
   if (ficha) return ficha;
   if (palabras.length && palabras.every(p => /^(hola|buenas|buenos|dias|tardes|noches)$/.test(p)))
     return "Hola. ¿Qué quieres saber del restaurante?";
