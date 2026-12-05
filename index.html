@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cerro Alto, tostaduría de café</title>
+<style>
+  :root { --niebla:#e8ede9; --hoja:#1f3d33; --cereza:#9e2b3f; --pergamino:#fbfcfa; --texto:#1a2421; }
+  * { box-sizing: border-box; }
+  body { margin:0; min-height:100vh; background:var(--niebla); color:var(--texto); font:16px/1.55 "Segoe UI",system-ui,sans-serif; }
+  main { max-width:68rem; margin:0 auto; padding:0 6vw 6rem; }
+  .portada { display:grid; grid-template-columns:repeat(auto-fit,minmax(18rem,1fr)); gap:2rem; align-items:center; padding:4rem 0 1rem; }
+  .portada svg { width:100%; border-radius:200px 200px 14px 14px; }
+  a.accion { display:inline-block; text-decoration:none; }
+  h2 { font:400 1.7rem Georgia,serif; color:var(--hoja); margin:3.5rem 0 1.2rem; }
+  h3 { margin:0; font:400 1.25rem Georgia,serif; }
+  .productos { display:grid; grid-template-columns:repeat(auto-fill,minmax(14rem,1fr)); gap:1.2rem; }
+  .producto { background:var(--pergamino); border-radius:14px; overflow:hidden; display:flex; flex-direction:column; }
+  .producto svg { width:100%; aspect-ratio:4/3; }
+  .producto div { padding:1rem; flex:1; display:flex; flex-direction:column; align-items:flex-start; }
+  .producto p { margin:.3rem 0; }
+  .producto button { margin-top:auto; }
+  table { width:100%; max-width:40rem; border-collapse:collapse; }
+  th, td { text-align:left; padding:.5rem .4rem; border-bottom:1px solid #c9d3cd; }
+  ol li { margin-bottom:.7rem; max-width:34rem; }
+  footer { margin-top:3.5rem; padding-top:1.2rem; border-top:1px solid #c9d3cd; }
+  h1 { font:400 clamp(2.4rem,7vw,4rem)/1.05 Georgia,serif; color:var(--hoja); margin:0 0 1rem; }
+  button { font:inherit; cursor:pointer; }
+  :focus-visible { outline:3px solid var(--cereza); outline-offset:2px; }
+  #abrir { position:fixed; right:1.25rem; bottom:1.25rem; border:0; border-radius:2rem; background:var(--hoja); color:#fff; padding:.7rem 1.2rem; }
+  #chat { position:fixed; right:1.25rem; bottom:5rem; width:min(22rem,calc(100vw - 2.5rem)); height:min(32rem,calc(100vh - 6.5rem));
+          display:flex; flex-direction:column; background:var(--pergamino); border:1px solid #c9d3cd; border-radius:14px; overflow:hidden; box-shadow:0 12px 32px #1f3d3322; }
+  #chat[hidden] { display:none; }
+  #chat header { padding:.8rem 1rem; border-bottom:1px solid #dbe2dd; font:1.1rem Georgia,serif; color:var(--hoja); }
+  #log { flex:1; overflow-y:auto; padding:1rem; display:flex; flex-direction:column; gap:.6rem; }
+  #log p { margin:0; max-width:85%; padding:.5rem .8rem; border-radius:12px; overflow-wrap:anywhere; }
+  .bot { align-self:flex-start; background:var(--niebla); }
+  .yo { align-self:flex-end; background:var(--hoja); color:#fff; }
+  #temas { display:flex; flex-wrap:wrap; gap:.4rem; padding:0 1rem .6rem; }
+  #temas button { font-size:.85rem; background:none; border:1px solid var(--cereza); color:var(--cereza); border-radius:1rem; padding:.2rem .7rem; }
+  #chat form { display:flex; gap:.5rem; padding:.7rem; border-top:1px solid #dbe2dd; }
+  input, textarea { flex:1; min-width:0; font:inherit; padding:.5rem .7rem; border:1px solid #b9c5be; border-radius:8px; }
+  #chat form button { border:0; border-radius:8px; background:var(--cereza); color:#fff; padding:0 .9rem; }
+  html { scroll-behavior:smooth; }
+  @media (prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } }
+  nav { position:sticky; top:0; display:flex; flex-wrap:wrap; gap:.4rem 1.2rem; padding:.8rem 6vw; background:var(--hoja); }
+  nav a { color:#fff; text-decoration:none; }
+  nav a:first-child { margin-right:auto; font:1.1rem Georgia,serif; }
+  h2 { scroll-margin-top:6rem; }
+  .accion { border:0; border-radius:8px; background:var(--cereza); color:#fff; padding:.5rem 1rem; }
+  #items { padding:0; list-style:none; max-width:28rem; }
+  #items li { display:flex; justify-content:space-between; align-items:center; gap:1rem; padding:.4rem 0; border-bottom:1px solid #c9d3cd; }
+  #items button { background:none; border:1px solid var(--cereza); color:var(--cereza); border-radius:6px; }
+  details { max-width:34rem; padding:.7rem 0; border-bottom:1px solid #c9d3cd; }
+  summary { cursor:pointer; }
+  #contacto-form { display:grid; gap:.8rem; max-width:28rem; }
+  #contacto-form input, #contacto-form textarea { width:100%; display:block; }
+  #contacto-form button { justify-self:start; }
+  .sol { animation:salir 2.5s ease-out both; }
+  .nube { animation:pasar 14s ease-in-out infinite alternate; }
+  .vapor { animation:vapor 2.4s ease-in-out infinite; }
+  .producto { transition:transform .25s, box-shadow .25s; }
+  .producto:hover { transform:translateY(-6px); box-shadow:0 14px 28px #1f3d3326; }
+  .producto svg { transition:scale .35s; }
+  .producto:hover svg { scale:1.06; }
+  .accion, #abrir { transition:filter .2s, scale .15s; }
+  .accion:hover, #abrir:hover { filter:brightness(1.18); }
+  .accion:active { scale:.95; }
+  #cuenta { display:inline-block; }
+  .ventajas { display:flex; flex-wrap:wrap; justify-content:space-between; gap:.8rem 2rem; margin:1.5rem 0 0; padding:1rem 1.4rem; list-style:none; background:var(--hoja); color:#fff; border-radius:14px; }
+  #toast { position:fixed; left:1.25rem; bottom:1.25rem; max-width:55vw; margin:0; padding:.6rem 1rem; border-radius:8px; background:var(--cereza); color:#fff; opacity:0; translate:0 1rem; transition:.3s; pointer-events:none; }
+  #toast.ver { opacity:1; translate:0; }
+  #chat:not([hidden]), #log p { animation:aparecer .25s ease-out both; }
+  @keyframes salir { from { transform:translateY(120px); } }
+  @keyframes pasar { to { transform:translateX(90px); } }
+  @keyframes vapor { 50% { transform:translateY(-9px); opacity:.3; } }
+  @keyframes aparecer { from { opacity:0; translate:0 .6rem; } }
+  @media (prefers-reduced-motion:reduce) { *, *::before { animation:none !important; transition:none !important; } }
+  /* chatbot */
+  #abrir { padding:.8rem 1.3rem; box-shadow:0 8px 20px #1f3d3355; animation:latido 2.8s infinite; }
+  #abrir::before { content:"☕"; display:inline-block; margin-right:.5rem; animation:menear 2.8s ease-in-out infinite; }
+  #abrir[aria-expanded="true"] { animation:none; }
+  #abrir[aria-expanded="true"]::before { content:"✕"; animation:none; }
+  #chat { width:min(23rem,calc(100vw - 2.5rem)); height:min(35rem,calc(100vh - 6.5rem)); border:0; border-radius:22px; box-shadow:0 20px 50px #1f3d3345; transform-origin:bottom right; }
+  #chat:not([hidden]) { animation:abrirse .35s cubic-bezier(.2,1.3,.4,1) both; }
+  #chat header { display:grid; grid-template-columns:auto 1fr; column-gap:.8rem; align-items:center; border:0; color:#fff;
+    background:linear-gradient(120deg,#1f3d33,#3c6454,#1f3d33); background-size:220% 100%; animation:fluir 8s ease-in-out infinite alternate; }
+  #chat header::before { content:"☕"; grid-row:span 2; display:grid; place-items:center; width:2.7rem; height:2.7rem; border-radius:50%; background:var(--pergamino); animation:flotar 3s ease-in-out infinite; }
+  #chat header::after { content:"● Responde al instante"; font:.8rem "Segoe UI",system-ui,sans-serif; color:#cfe6da; }
+  #log { scroll-behavior:smooth; background:radial-gradient(#1f3d3312 1px,transparent 1px) 0 0/16px 16px; }
+  #log p { flex:none; border-radius:18px; animation:burbuja .35s cubic-bezier(.2,1.3,.4,1) both; }
+  #log .bot { border-bottom-left-radius:4px; transform-origin:bottom left; }
+  #log .yo { border-bottom-right-radius:4px; transform-origin:bottom right; background:var(--cereza); }
+  #log .escribiendo { display:flex; gap:5px; padding:.8rem; }
+  .escribiendo i { width:7px; height:7px; border-radius:50%; background:var(--hoja); animation:punto 1s infinite; }
+  .escribiendo i:nth-child(2) { animation-delay:.15s; }
+  .escribiendo i:nth-child(3) { animation-delay:.3s; }
+  #temas { padding-top:.4rem; }
+  #temas button { transition:background .2s, color .2s, translate .2s; animation:aparecer .4s both; }
+  #temas button:hover { background:var(--cereza); color:#fff; translate:0 -3px; }
+  #temas button:nth-child(2) { animation-delay:.08s; }
+  #temas button:nth-child(3) { animation-delay:.16s; }
+  #temas button:nth-child(4) { animation-delay:.24s; }
+  #temas button:nth-child(5) { animation-delay:.32s; }
+  #chat input { border-radius:2rem; padding-inline:1rem; }
+  #chat form button { border-radius:2rem; padding:0 1.1rem; transition:scale .15s, rotate .2s; }
+  #chat form button:hover { scale:1.07; rotate:-3deg; }
+  #chat form button:active { scale:.9; }
+  @keyframes latido { 0% { box-shadow:0 0 0 0 #9e2b3f99; } 70%,100% { box-shadow:0 0 0 14px #9e2b3f00; } }
+  @keyframes menear { 80% { rotate:0deg; } 87% { rotate:-18deg; } 94% { rotate:18deg; } }
+  @keyframes abrirse { from { opacity:0; scale:.4; } }
+  @keyframes fluir { to { background-position:100% 0; } }
+  @keyframes flotar { 50% { translate:0 -4px; } }
+  @keyframes burbuja { from { opacity:0; scale:.6; } }
+  @keyframes punto { 30% { translate:0 -6px; opacity:.4; } }
+  @media (prefers-reduced-motion:reduce) { *, *::before { animation:none !important; transition:none !important; } #log { scroll-behavior:auto; } }
+</style>
+</head>
+<body>
+<nav aria-label="Principal">
+  <a href="#inicio">Cerro Alto</a>
+  <a href="#cafes">Cafés</a>
+  <a href="#pedido">Pedido (<span id="cuenta">0</span>)</a>
+  <a href="#preguntas">Preguntas</a>
+  <a href="#contacto">Contacto</a>
+</nav>
+<main id="inicio">
+  <div class="portada">
+    <div>
+      <h1>Café de altura, tostado cada martes</h1>
+      <p>Cerro Alto es una tostaduría pequeña. Compramos directo a familias caficultoras y enviamos el grano recién tostado.</p>
+      <p><a class="accion" href="#cafes">Ver nuestros cafés</a></p>
+    </div>
+    <svg viewBox="0 0 600 340" role="img" aria-label="Montañas con cafetales al amanecer" preserveAspectRatio="xMidYMid slice"><rect width="100%" height="100%" fill="#d5e2e4"/><circle class="sol" cx="470" cy="85" r="42" fill="#e9b44c"/><g class="nube" fill="#fff"><ellipse cx="120" cy="70" rx="45" ry="15"/><ellipse cx="140" cy="58" rx="25" ry="18"/></g><path d="M0 230L150 90l110 95 100-120 240 200v75H0z" fill="#6f8f80"/><path d="M0 270q150-90 300-20t300-30v120H0z" fill="#3c6454"/><path d="M0 310q200-60 380 0t220-10v40H0z" fill="#1f3d33"/><circle cx="50" cy="285" r="13" fill="#2f5545"/><circle cx="55" cy="288" r="3" fill="#c8415a"/><circle cx="110" cy="268" r="13" fill="#2f5545"/><circle cx="115" cy="271" r="3" fill="#c8415a"/><circle cx="175" cy="272" r="13" fill="#2f5545"/><circle cx="180" cy="275" r="3" fill="#c8415a"/><circle cx="250" cy="296" r="13" fill="#2f5545"/><circle cx="255" cy="299" r="3" fill="#c8415a"/><circle cx="420" cy="292" r="13" fill="#2f5545"/><circle cx="425" cy="295" r="3" fill="#c8415a"/><circle cx="490" cy="278" r="13" fill="#2f5545"/><circle cx="495" cy="281" r="3" fill="#c8415a"/><circle cx="550" cy="270" r="13" fill="#2f5545"/><circle cx="555" cy="273" r="3" fill="#c8415a"/></svg>
+  </div>
+
+  <ul class="ventajas">
+    <li>🔥 Tostado cada martes</li>
+    <li>🚚 Envío gratis desde US$30</li>
+    <li>🌱 Compra directa a las familias</li>
+    <li>↩️ 15 días para cambios</li>
+  </ul>
+
+  <h2 id="cafes">Nuestros cafés</h2>
+  <div class="productos">
+    <article class="producto"><svg viewBox="0 0 200 150" role="img" aria-label="Bolsa de café Neblina" preserveAspectRatio="xMidYMid slice"><rect width="100%" height="100%" fill="#dbe4de"/><path d="M62 22h76l8 114H54z" fill="#4b6670"/><path d="M62 22h76l1 14H61z" fill="#0003"/><rect x="72" y="62" width="56" height="38" rx="4" fill="#fbfcfa"/><text x="100" y="85" text-anchor="middle" font="13px Georgia" font-family="Georgia" font-size="13" fill="#1a2421">Neblina</text><g transform="translate(35 122) rotate(-35)"><ellipse rx="9" ry="13" fill="#5a3825"/><path d="M0-11Q-5 0 0 11" stroke="#c9a58a" stroke-width="2" fill="none"/></g><g transform="translate(166 127) rotate(40)"><ellipse rx="9" ry="13" fill="#5a3825"/><path d="M0-11Q-5 0 0 11" stroke="#c9a58a" stroke-width="2" fill="none"/></g><g transform="translate(158 108) rotate(-10)"><ellipse rx="9" ry="13" fill="#5a3825"/><path d="M0-11Q-5 0 0 11" stroke="#c9a58a" stroke-width="2" fill="none"/></g></svg><div><h3>Neblina</h3><p>Suave, con notas de panela.</p><p><strong>US$9</strong> la bolsa de 250 g</p><button class="accion" data-cafe="Neblina" data-precio="9">Agregar al pedido</button></div></article>
+    <article class="producto"><svg viewBox="0 0 200 150" role="img" aria-label="Bolsa de café Ladera" preserveAspectRatio="xMidYMid slice"><rect width="100%" height="100%" fill="#dbe4de"/><path d="M62 22h76l8 114H54z" fill="#5a4032"/><path d="M62 22h76l1 14H61z" fill="#0003"/><rect x="72" y="62" width="56" height="38" rx="4" fill="#fbfcfa"/><text x="100" y="85" text-anchor="middle" font="13px Georgia" font-family="Georgia" font-size="13" fill="#1a2421">Ladera</text><g transform="translate(35 122) rotate(-35)"><ellipse rx="9" ry="13" fill="#5a3825"/><path d="M0-11Q-5 0 0 11" stroke="#c9a58a" stroke-width="2" fill="none"/></g><g transform="translate(166 127) rotate(40)"><ellipse rx="9" ry="13" fill="#5a3825"/><path d="M0-11Q-5 0 0 11" stroke="#c9a58a" stroke-width="2" fill="none"/></g><g transform="translate(158 108) rotate(-10)"><ellipse rx="9" ry="13" fill="#5a3825"/><path d="M0-11Q-5 0 0 11" stroke="#c9a58a" stroke-width="2" fill="none"/></g></svg><div><h3>Ladera</h3><p>Chocolate y nuez.</p><p><strong>US$10</strong> la bolsa de 250 g</p><button class="accion" data-cafe="Ladera" data-precio="10">Agregar al pedido</button></div></article>
+    <article class="producto"><svg viewBox="0 0 200 150" role="img" aria-label="Bolsa de café Cereza" preserveAspectRatio="xMidYMid slice"><rect width="100%" height="100%" fill="#dbe4de"/><path d="M62 22h76l8 114H54z" fill="#9e2b3f"/><path d="M62 22h76l1 14H61z" fill="#0003"/><rect x="72" y="62" width="56" height="38" rx="4" fill="#fbfcfa"/><text x="100" y="85" text-anchor="middle" font="13px Georgia" font-family="Georgia" font-size="13" fill="#1a2421">Cereza</text><g transform="translate(35 122) rotate(-35)"><ellipse rx="9" ry="13" fill="#5a3825"/><path d="M0-11Q-5 0 0 11" stroke="#c9a58a" stroke-width="2" fill="none"/></g><g transform="translate(166 127) rotate(40)"><ellipse rx="9" ry="13" fill="#5a3825"/><path d="M0-11Q-5 0 0 11" stroke="#c9a58a" stroke-width="2" fill="none"/></g><g transform="translate(158 108) rotate(-10)"><ellipse rx="9" ry="13" fill="#5a3825"/><path d="M0-11Q-5 0 0 11" stroke="#c9a58a" stroke-width="2" fill="none"/></g></svg><div><h3>Cereza</h3><p>Frutal.</p><p><strong>US$12</strong> la bolsa de 250 g</p><button class="accion" data-cafe="Cereza" data-precio="12">Agregar al pedido</button></div></article>
+    <article class="producto"><svg viewBox="0 0 200 150" role="img" aria-label="Bolsa de café Amanecer" preserveAspectRatio="xMidYMid slice"><rect width="100%" height="100%" fill="#dbe4de"/><path d="M62 22h76l8 114H54z" fill="#b7791f"/><path d="M62 22h76l1 14H61z" fill="#0003"/><rect x="72" y="62" width="56" height="38" rx="4" fill="#fbfcfa"/><text x="100" y="85" text-anchor="middle" font="13px Georgia" font-family="Georgia" font-size="13" fill="#1a2421">Amanecer</text><g transform="translate(35 122) rotate(-35)"><ellipse rx="9" ry="13" fill="#5a3825"/><path d="M0-11Q-5 0 0 11" stroke="#c9a58a" stroke-width="2" fill="none"/></g><g transform="translate(166 127) rotate(40)"><ellipse rx="9" ry="13" fill="#5a3825"/><path d="M0-11Q-5 0 0 11" stroke="#c9a58a" stroke-width="2" fill="none"/></g><g transform="translate(158 108) rotate(-10)"><ellipse rx="9" ry="13" fill="#5a3825"/><path d="M0-11Q-5 0 0 11" stroke="#c9a58a" stroke-width="2" fill="none"/></g></svg><div><h3>Amanecer</h3><p>Cítrico y con miel.</p><p><strong>US$11</strong> la bolsa de 250 g</p><button class="accion" data-cafe="Amanecer" data-precio="11">Agregar al pedido</button></div></article>
+  </div>
+
+  <h2>Para prepararlo en casa</h2>
+  <div class="productos">
+    <article class="producto"><svg viewBox="0 0 200 150" role="img" aria-label="Prensa francesa" preserveAspectRatio="xMidYMid slice"><rect width="100%" height="100%" fill="#e4ddd0"/><rect x="70" y="40" width="55" height="90" rx="6" fill="#fff9" stroke="#1f3d33" stroke-width="4"/><rect x="73" y="80" width="49" height="47" fill="#5a3825"/><path d="M125 55h22v55h-22M97 40V18M82 18h30M66 40h63" stroke="#1f3d33" stroke-width="6" fill="none"/></svg><div><h3>Prensa francesa</h3><p>600 ml, vidrio y acero.</p><p><strong>US$24</strong></p><button class="accion" data-cafe="Prensa francesa" data-precio="24">Agregar al pedido</button></div></article>
+    <article class="producto"><svg viewBox="0 0 200 150" role="img" aria-label="Molinillo manual" preserveAspectRatio="xMidYMid slice"><rect width="100%" height="100%" fill="#d9e0e3"/><path d="M70 65h60l-6 70H76z" fill="#8a5a3b"/><rect x="64" y="54" width="72" height="14" rx="4" fill="#1f3d33"/><path d="M100 54V28h38" stroke="#1f3d33" stroke-width="6" fill="none"/><circle cx="142" cy="28" r="9" fill="#9e2b3f"/><rect x="86" y="96" width="28" height="20" rx="3" fill="#c9a58a"/></svg><div><h3>Molinillo manual</h3><p>Muelas de cerámica.</p><p><strong>US$32</strong></p><button class="accion" data-cafe="Molinillo manual" data-precio="32">Agregar al pedido</button></div></article>
+    <article class="producto"><svg viewBox="0 0 200 150" role="img" aria-label="Taza de cerámica" preserveAspectRatio="xMidYMid slice"><rect width="100%" height="100%" fill="#eadfe0"/><path d="M62 62h70v45a26 26 0 0 1-26 26H88a26 26 0 0 1-26-26z" fill="#9e2b3f"/><path d="M132 74h8a18 18 0 0 1 0 36h-8" stroke="#9e2b3f" stroke-width="9" fill="none"/><path d="M82 50q-9-12 0-24M100 50q-9-12 0-24M118 50q-9-12 0-24" class="vapor" stroke="#7d8d85" stroke-width="4" fill="none" stroke-linecap="round"/></svg><div><h3>Taza de cerámica</h3><p>300 ml, hecha en la zona.</p><p><strong>US$8</strong></p><button class="accion" data-cafe="Taza de cerámica" data-precio="8">Agregar al pedido</button></div></article>
+  </div>
+
+  <h2 id="pedido">Tu pedido</h2>
+  <ul id="items"></ul>
+  <p id="total" aria-live="polite">Tu pedido está vacío. Agrega un café.</p>
+
+  <h2>Del cafetal a tu taza</h2>
+  <ol>
+    <li>Compramos el grano directo a las familias que lo cultivan.</li>
+    <li>Lo tostamos cada martes en tandas pequeñas.</li>
+    <li>Lo enviamos en grano o molido; llega en 2 a 4 días hábiles.</li>
+  </ol>
+
+  <h2>Cómo prepararlo</h2>
+  <table>
+    <tr><th>Método</th><th>Molienda</th><th>Café y agua</th><th>Tiempo</th></tr>
+    <tr><td>Prensa francesa</td><td>Gruesa</td><td>30 g en 500 ml</td><td>4 min</td></tr>
+    <tr><td>Filtro</td><td>Media</td><td>20 g en 320 ml</td><td>3 min</td></tr>
+    <tr><td>Moka</td><td>Fina</td><td>17 g en 150 ml</td><td>5 min</td></tr>
+  </table>
+
+  <h2>Quiénes somos</h2>
+  <p>Lucía Paredes y Mateo Ríos fundaron Cerro Alto en 2018 para vender café de especialidad recién tostado.</p>
+
+  <h2>Visítanos</h2>
+  <p>Av. Los Cafetales 245, Valle Sereno.<br>Lunes a viernes de 8:00 a 18:00, sábados de 9:00 a 13:00.</p>
+
+  <h2 id="preguntas">Preguntas frecuentes</h2>
+  <details><summary>¿Cuánto tarda el envío?</summary><p>De 2 a 4 días hábiles. Es gratis desde US$30; si no, cuesta US$4.</p></details>
+  <details><summary>¿Cómo puedo pagar?</summary><p>Con tarjeta, transferencia o efectivo en la tienda.</p></details>
+  <details><summary>¿Puedo devolver un café?</summary><p>Tienes 15 días para pedir cambio o reembolso.</p></details>
+
+  <h2 id="contacto">Escríbenos</h2>
+  <form id="contacto-form">
+    <label>Nombre <input required maxlength="80" autocomplete="name"></label>
+    <label>Correo <input type="email" required autocomplete="email"></label>
+    <label>Mensaje <textarea required rows="4" maxlength="500"></textarea></label>
+    <button class="accion">Enviar mensaje</button>
+    <p id="aviso" role="status"></p>
+  </form>
+
+  <footer>hola@cerroalto.example, +00 555 0142. Envío gratis desde US$30. Empresa ficticia.</footer>
+</main>
+
+<p id="toast" role="status"></p>
+<button id="abrir" aria-expanded="false" aria-controls="chat">¿Dudas? Pregúntanos</button>
+<section id="chat" aria-label="Asistente de Cerro Alto" hidden>
+  <header>Asistente de Cerro Alto</header>
+  <div id="log" role="log" aria-live="polite"></div>
+  <div id="temas"></div>
+  <form>
+    <input id="q" aria-label="Tu pregunta" placeholder="Pregunta sobre Cerro Alto" autocomplete="off" maxlength="200">
+    <button>Enviar</button>
+  </form>
+</section>
+
+<script id="logica">
+// Empresa ficticia. Edita aquí: [tema, palabras clave (inicio de palabra, sin tildes), respuesta]
+const DATOS = [
+  ["Quiénes son", "quien empresa historia fundad fundaron cerro nosotros ustedes dedican", "Somos Cerro Alto, una tostaduría de café de especialidad fundada en 2018 por Lucía Paredes y Mateo Ríos."],
+  ["Productos", "producto venden vende cafe grano prensa molinillo taza accesorio molido variedad catalogo tienen", "Vendemos cuatro cafés (Neblina, Ladera, Cereza y Amanecer), en grano o molido, además de prensa francesa, molinillo manual y taza de cerámica."],
+  ["Precios", "precio cuesta cuestan vale valen costo cuanto", "Bolsa de 250 g: Neblina US$9, Ladera US$10, Cereza US$12, Amanecer US$11. Prensa francesa US$24, molinillo US$32, taza US$8. La de 1 kg cuesta 3,5 veces la de 250 g."],
+  ["Sabores", "sabor saben notas aroma gusto suave frutal chocolate nuez panela recomi neblina ladera cereza amanecer citric miel", "Neblina es suave, con notas de panela. Ladera sabe a chocolate y nuez. Cereza es frutal. Amanecer es cítrico, con miel. Si te gusta lo delicado, prueba Neblina; si prefieres algo con cuerpo de cacao, Ladera."],
+  ["Envíos", "envio envian entrega despach domicilio llega demora", "Enviamos a todo el país en 2 a 4 días hábiles. El envío es gratis desde US$30; si no, cuesta US$4."],
+  ["Horarios", "horario hora abren abierto cierran atienden domingo sabado", "Atendemos de lunes a viernes de 8:00 a 18:00 y los sábados de 9:00 a 13:00. Los domingos cerramos."],
+  ["Ubicación", "donde ubica direccion local tienda sede visitar", "Estamos en Av. Los Cafetales 245, Valle Sereno."],
+  ["Contacto", "contact telefono llamar correo email whatsapp escribir", "Escríbenos a hola@cerroalto.example o llama al +00 555 0142."],
+  ["Pagos", "pago pagar tarjeta efectivo transferencia", "Aceptamos tarjeta, transferencia y efectivo en la tienda."],
+  ["Devoluciones", "devolu devolver cambio reembolso reclamo garantia", "Si tu café no te convence, tienes 15 días para pedir cambio o reembolso."],
+  ["Empleo", "empleo trabajo trabajar vacante curriculum", "Envía tu currículum a empleo@cerroalto.example. Revisamos las postulaciones cada mes."],
+];
+const FUERA = "Solo puedo responder sobre Cerro Alto: productos, sabores, precios, envíos, horarios, ubicación, contacto, pagos, devoluciones o empleo.";
+
+// shortcut: coincidencia por palabras clave; "precio del dólar" cae en Precios. Para entender lenguaje libre, usar un LLM desde un backend.
+function responder(texto) {
+  const palabras = texto.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").match(/[a-z]+/g) || [];
+  if (palabras.length && palabras.every(p => /^(hola|buenas|buenos|dias|tardes|noches)$/.test(p)))
+    return "Hola. ¿Qué quieres saber sobre Cerro Alto?";
+  let mejor = FUERA, max = 0;
+  for (const [, claves, respuesta] of DATOS) {
+    // las claves específicas pesan más que las genéricas ("cuánto cuesta el envío" es de envíos)
+    const puntos = claves.split(" ").filter(c => palabras.some(p => p.startsWith(c)))
+      .reduce((s, c) => s + (/^(cuanto|cafe|tienen|cuesta|donde)$/.test(c) ? 1 : 3), 0);
+    if (puntos > max) { max = puntos; mejor = respuesta; }
+  }
+  return mejor;
+}
+</script>
+<script>
+const $ = s => document.querySelector(s);
+const chat = $("#chat"), abrir = $("#abrir"), log = $("#log"), q = $("#q");
+
+function decir(texto, clase) {
+  const p = document.createElement("p");
+  p.className = clase;
+  p.textContent = texto;
+  log.append(p);
+  log.scrollTop = log.scrollHeight;
+}
+function preguntar(texto) {
+  decir(texto, "yo");
+  const puntos = document.createElement("p");
+  puntos.className = "bot escribiendo";
+  puntos.setAttribute("aria-hidden", "true");
+  puntos.innerHTML = "<i></i><i></i><i></i>";
+  log.append(puntos);
+  log.scrollTop = log.scrollHeight;
+  // cada pregunta tiene su propio temporizador: las respuestas salen en orden
+  setTimeout(() => { puntos.remove(); decir(responder(texto), "bot"); }, 700);
+}
+function alternar(ver) {
+  chat.hidden = !ver;
+  abrir.setAttribute("aria-expanded", ver);
+  abrir.textContent = ver ? "Cerrar chat" : "¿Dudas? Pregúntanos";
+  (ver ? q : abrir).focus();
+}
+
+const pedido = {}; // nombre -> {precio, n}; se pierde al recargar
+function pintar() {
+  const lista = Object.entries(pedido);
+  $("#items").replaceChildren(...lista.map(([nombre, { precio, n }]) => {
+    const li = document.createElement("li"), b = document.createElement("button");
+    li.textContent = `${n} × ${nombre}: US$${n * precio}`;
+    b.textContent = "Quitar";
+    b.onclick = () => { if (!--pedido[nombre].n) delete pedido[nombre]; pintar(); };
+    li.append(b);
+    return li;
+  }));
+  const sub = lista.reduce((s, [, c]) => s + c.n * c.precio, 0), envio = sub >= 30 ? 0 : 4;
+  $("#cuenta").textContent = lista.reduce((s, [, c]) => s + c.n, 0);
+  $("#total").textContent = sub
+    ? `Subtotal US$${sub}, envío ${envio ? "US$" + envio : "gratis"}, total US$${sub + envio}. Página de demostración: no se cobra nada.`
+    : "Tu pedido está vacío. Agrega un café.";
+}
+for (const b of document.querySelectorAll("[data-cafe]")) b.onclick = () => {
+  const c = pedido[b.dataset.cafe] ??= { precio: Number(b.dataset.precio), n: 0 };
+  c.n++;
+  pintar();
+  $("#toast").textContent = `${b.dataset.cafe} agregado al pedido`;
+  $("#toast").classList.add("ver");
+  clearTimeout(reloj);
+  reloj = setTimeout(() => $("#toast").classList.remove("ver"), 2000);
+  if (animar) $("#cuenta").animate({ scale: [1, 1.8, 1] }, 400);
+};
+let reloj;
+const animar = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+// aparición al hacer scroll; sin JS o con movimiento reducido el contenido queda visible igual
+if (animar) {
+  const vista = new IntersectionObserver(entradas => entradas.filter(e => e.isIntersecting).forEach(e => {
+    e.target.animate({ opacity: [0, 1], translate: ["0 24px", "0 0"] }, { duration: 600, easing: "ease-out" });
+    vista.unobserve(e.target);
+  }), { threshold: .15 });
+  document.querySelectorAll("main h2, .producto, table, details").forEach(el => vista.observe(el));
+}
+$("#contacto-form").onsubmit = e => {
+  e.preventDefault();
+  e.target.reset();
+  $("#aviso").textContent = "Formulario de demostración: tu mensaje no se envió. Escribe a hola@cerroalto.example.";
+};
+
+abrir.onclick = () => alternar(chat.hidden);
+document.onkeydown = e => { if (e.key === "Escape" && !chat.hidden) alternar(false); };
+$("#chat form").onsubmit = e => {
+  e.preventDefault();
+  const t = q.value.trim();
+  if (t) preguntar(t);
+  q.value = "";
+};
+for (const tema of ["Productos", "Precios", "Envíos", "Horarios"]) {
+  const b = document.createElement("button");
+  b.textContent = tema;
+  b.onclick = () => preguntar(tema);
+  $("#temas").append(b);
+}
+decir("Hola, soy el asistente de Cerro Alto. Pregúntame sobre nuestro café, envíos u horarios.", "bot");
+</script>
+</body>
+</html>
